@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodGo — Taom yetkazib berish va Stol bron qilish</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Canvas Confetti for celebratory checkout -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              orange: '#FF5A1F',
+              orangeLight: '#FFF1EC',
+              orangeHover: '#E04812',
+              cream: '#FAF9F6',
+              emerald: '#10B981',
+              emeraldLight: '#ECFDF5',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -10px rgba(0, 0, 0, 0.05)',
+            'card': '0 4px 20px -2px rgba(28, 25, 23, 0.04)',
+            'float': '0 20px 40px -15px rgba(255, 90, 31, 0.25)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #1C1917;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E7E5E4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D6D3D1;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #10B981;
+      animation: pulseRing 1.8s infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-brand-orange selection:text-white overflow-x-hidden">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Mobile Sidebar Overlay -->
+  <div id="mobile-sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-40 hidden lg:hidden transition-opacity"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="min-h-screen flex flex-col lg:flex-row max-w-[1600px] mx-auto">
+
+    <!-- ================= LEFT NAVIGATION SIDEBAR ================= -->
+    <aside id="left-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-68 bg-white border-r border-stone-100 flex flex-col justify-between p-5 transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+      <div>
+        <!-- Brand Logo -->
+        <div class="flex items-center justify-between mb-8 px-2">
+          <a href="#" onclick="switchTab('explore')" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 rounded-2xl bg-brand-orange flex items-center justify-center text-white shadow-md shadow-brand-orange/25 group-hover:scale-105 transition-transform">
+              <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+            </div>
+            <span class="text-2xl font-extrabold tracking-tight text-stone-900">Food<span class="text-brand-orange">Go</span></span>
+          </a>
+          <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl text-stone-500 hover:bg-stone-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Primary Navigation Links -->
+        <nav class="space-y-1.5" id="sidebar-nav">
+          <button onclick="switchTab('explore')" data-tab="explore" class="nav-item w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl text-sm font-semibold transition-all bg-brand-orangeLight text-brand-orange border border-brand-orange/20 shadow-xs">
+            <i data-lucide="layout-grid" class="w-5 h-5"></i>
+            <span>Asosiy</span>
+          </button>
+
+          <button onclick="switchTab('orders')" data-tab="orders" class="nav-item w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-900 transition-all">
+            <div class="flex items-center gap-3.5">
+              <i data-lucide="receipt-text" class="w-5 h-5"></i>
+              <span>Buyurtmalar</span>
+            </div>
+            <span id="sidebar-orders-badge" class="hidden px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-700">1</span>
+          </button>
+
+          <button onclick="switchTab('reservations')" data-tab="reservations" class="nav-item w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-900 transition-all">
+            <div class="flex items-center gap-3.5">
+              <i data-lucide="calendar-check" class="w-5 h-5"></i>
+              <span>Bron qilish</span>
+            </div>
+            <span id="sidebar-res-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-brand-orangeLight text-brand-orange">4</span>
+          </button>
+
+          <button onclick="switchTab('favourites')" data-tab="favourites" class="nav-item w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-900 transition-all">
+            <div class="flex items-center gap-3.5">
+              <i data-lucide="heart" class="w-5 h-5"></i>
+              <span>Sevimlilar</span>
+            </div>
+            <span id="sidebar-fav-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-stone-100 text-stone-600">2</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Promo Card & User Profile -->
+      <div class="space-y-4">
+        <!-- Promo Card (Inspired by Image 1) -->
+        <div id="promo-banner" class="relative bg-gradient-to-br from-orange-50 via-amber-50/70 to-white border border-orange-100 rounded-3xl p-4 text-center shadow-card">
+          <button onclick="document.getElementById('promo-banner').remove()" class="absolute top-3 right-3 text-stone-400 hover:text-stone-600 p-1">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+          <div class="w-12 h-12 mx-auto mb-2.5 rounded-2xl bg-white shadow-xs flex items-center justify-center text-2xl">
+            🍔
+          </div>
+          <h4 class="font-bold text-stone-900 text-sm leading-snug">Toshkent bo‘ylab tezkor yetkazib berish</h4>
+          <p class="text-xs text-stone-500 mt-1 mb-3">100 000 so‘mdan oshgan buyurtmalarga yetkazish bepul!</p>
+          <button onclick="applyPromoFilter()" class="w-full py-2.5 px-4 bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold rounded-xl shadow-md shadow-brand-orange/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Aksiyalarni ko‘rish</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- User Profile Footer -->
+        <div class="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-stone-50 transition-colors cursor-pointer border border-transparent hover:border-stone-100">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Malika Karimova" class="w-10 h-10 rounded-full object-cover ring-2 ring-brand-orange/20">
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold text-stone-900 truncate">Malika Karimova</p>
+            <p class="text-xs text-stone-400 truncate">malika.k@foodgo.uz</p>
+          </div>
+          <i data-lucide="chevrons-up-down" class="w-4 h-4 text-stone-400"></i>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT CENTER ================= -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5 lg:py-6">
+
+      <!-- TOP HEADER BAR -->
+      <header class="flex flex-wrap items-center justify-between gap-3 mb-7">
+        <!-- Left: Mobile Menu Trigger + Location + Delivery Toggle -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-4">
+          <button onclick="toggleMobileSidebar()" class="lg:hidden p-2.5 rounded-2xl bg-white border border-stone-200/80 text-stone-700 hover:bg-stone-50 shadow-xs">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <!-- Location Selector -->
+          <div class="relative">
+            <button onclick="toggleLocationMenu()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white border border-stone-200/70 hover:border-brand-orange/40 text-sm font-semibold text-stone-800 shadow-xs transition-all">
+              <i data-lucide="map-pin" class="w-4 h-4 text-brand-orange shrink-0"></i>
+              <span id="selected-location" class="truncate max-w-[150px] sm:max-w-none">Toshkent, O'zbekiston</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-stone-400"></i>
+            </button>
+            <!-- Location Dropdown -->
+            <div id="location-dropdown" class="hidden absolute left-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-stone-100 p-1.5 z-30 animate-pop">
+              <button onclick="selectLocation('Toshkent, O\'zbekiston')" class="w-full text-left px-3 py-2 text-sm font-medium rounded-xl hover:bg-brand-orangeLight hover:text-brand-orange flex items-center justify-between">
+                <span>Toshkent, O'zbekiston</span>
+                <i data-lucide="check" class="w-4 h-4 text-brand-orange"></i>
+              </button>
+              <button onclick="selectLocation('Samarqand, Markaz')" class="w-full text-left px-3 py-2 text-sm font-medium rounded-xl hover:bg-brand-orangeLight hover:text-brand-orange">
+                Samarqand, Markaz
+              </button>
+              <button onclick="selectLocation('Buxoro, Eski shahar')" class="w-full text-left px-3 py-2 text-sm font-medium rounded-xl hover:bg-brand-orangeLight hover:text-brand-orange">
+                Buxoro, Eski shahar
+              </button>
+            </div>
+          </div>
+
+          <!-- Delivery / Pick up Toggle -->
+          <div class="hidden sm:flex items-center bg-white p-1 rounded-2xl border border-stone-200/70 shadow-xs">
+            <button id="mode-delivery" onclick="setDeliveryMode('delivery')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-orange text-white shadow-xs transition-all cursor-pointer">
+              <i data-lucide="bike" class="w-3.5 h-3.5"></i>
+              <span>Yetkazib berish</span>
+            </button>
+            <button id="mode-pickup" onclick="setDeliveryMode('pickup')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer">
+              <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+              <span>Olib ketish</span>
+            </button>
+          </div>
+
+          <!-- Promo Filter Pill -->
+          <button id="promo-toggle-btn" onclick="togglePromoOnly()" class="hidden xl:flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white border border-stone-200/70 hover:border-brand-orange/40 text-xs font-bold text-stone-700 shadow-xs transition-all cursor-pointer">
+            <span class="w-5 h-5 rounded-lg bg-red-50 text-red-500 flex items-center justify-center">
+              <i data-lucide="percent" class="w-3.5 h-3.5"></i>
+            </span>
+            <span>Chegirmalar</span>
+          </button>
+        </div>
+
+        <!-- Right: Live Search Bar + Mobile Cart Button -->
+        <div class="flex items-center gap-2.5 w-full sm:w-auto flex-1 sm:flex-initial justify-end">
+          <div class="relative flex-1 sm:w-64 md:w-72">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="text"
+              id="search-input"
+              oninput="handleSearch(this.value)"
+              placeholder="Taom yoki restoran izlash..."
+              class="w-full pl-10 pr-8 py-2.5 bg-white border border-stone-200/80 focus:border-brand-orange focus:ring-4 focus:ring-brand-orange/10 rounded-2xl text-sm text-stone-800 placeholder:text-stone-400 outline-none shadow-xs transition-all"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Cart Button (Visible especially on tablet/mobile to open cart drawer) -->
+          <button onclick="toggleCartDrawer()" class="relative p-2.5 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white shadow-md shadow-brand-orange/25 transition-all active:scale-95 cursor-pointer">
+            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            <span id="header-cart-badge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-stone-900 text-white text-[11px] font-extrabold flex items-center justify-center border-2 border-brand-cream">2</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- =============================================================== -->
+      <!-- TAB 1: ASOSIY (EXPLORE VIEW)                                    -->
+      <!-- =============================================================== -->
+      <div id="view-explore" class="space-y-8 animate-pop">
+
+        <!-- Category Filter Pills (Inspired by Image 2) -->
+        <section>
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-lg font-extrabold text-stone-900 tracking-tight">Kategoriyalar</h2>
+            <span id="active-filter-label" class="text-xs font-semibold text-stone-400">Barcha taomlar ko‘rsatilmoqda</span>
+          </div>
+          <div id="category-pills" class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Restaurants Nearby (Inspired by Image 1) -->
+        <section id="restaurants-section">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Yaqin atrofdagi restoranlar</h2>
+              <p class="text-xs text-stone-500 mt-0.5">Sizning manzilingizga eng tez yetkazib beruvchilar</p>
+            </div>
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200/70 text-xs font-semibold text-stone-600 shadow-2xs">
+              <i data-lucide="navigation" class="w-3.5 h-3.5 text-brand-orange"></i>
+              <span>5 km radiusda</span>
+            </div>
+          </div>
+
+          <div id="restaurants-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Popular Dishes (Inspired by Images 1 & 2) -->
+        <section>
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Mashhur taomlar</h2>
+              <p class="text-xs text-stone-500 mt-0.5">Mijozlarimiz eng ko‘p buyurtma qilayotgan sara taomlar</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="sort-select" onchange="handleSort(this.value)" class="px-3 py-2 rounded-xl bg-white border border-stone-200/70 text-xs font-bold text-stone-700 outline-none cursor-pointer shadow-2xs">
+                <option value="popular">Saralash: Mashhur</option>
+                <option value="rating">Reyting bo‘yicha</option>
+                <option value="price-asc">Arzonroqdan</option>
+                <option value="price-desc">Qimmatroqdan</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="dishes-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Empty Search State -->
+          <div id="empty-dishes-state" class="hidden bg-white rounded-3xl p-10 text-center border border-stone-100 shadow-card">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-brand-orangeLight text-brand-orange flex items-center justify-center text-3xl">🍽️</div>
+            <h3 class="text-base font-bold text-stone-900">Hech narsa topilmadi</h3>
+            <p class="text-xs text-stone-500 mt-1 mb-4">Boshqa kalit so‘z yoki kategoriya tanlab ko‘ring</p>
+            <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-brand-orange text-white text-xs font-bold hover:bg-brand-orangeHover transition-colors">
+              Filtrlarni tozalash
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- TAB 2: STOL BRON QILISH (RESERVATIONS - INSPIRED BY IMAGE 3)    -->
+      <!-- =============================================================== -->
+      <div id="view-reservations" class="hidden space-y-6 animate-pop">
+        <!-- Header & Action Buttons -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-stone-100 shadow-card">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-bold text-brand-orange uppercase tracking-wider mb-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Restoran zali boshqaruvi</span>
+            </div>
+            <h1 class="text-2xl font-extrabold text-stone-900 tracking-tight">Stol bron qilish</h1>
+            <p class="text-xs text-stone-500 mt-1">Sevimli restoraningizdan oldindan joy band qiling yoki mehmonlarni kutib oling</p>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button onclick="openReservationModal(true)" class="px-4 py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200/80 text-stone-800 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Tezkor mehmon</span>
+            </button>
+            <button onclick="openReservationModal(false)" class="px-4 py-2.5 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold shadow-md shadow-brand-orange/25 transition-all flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>+ Yangi bron</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Tabs & Table Visual Map Summary -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex items-center bg-white p-1.5 rounded-2xl border border-stone-200/70 shadow-xs">
+            <button onclick="filterReservations('upcoming')" id="res-tab-upcoming" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-white transition-all cursor-pointer">
+              Kutilmoqda (<span id="count-upcoming">0</span>)
+            </button>
+            <button onclick="filterReservations('checked-in')" id="res-tab-checked-in" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer">
+              Kelgan (<span id="count-checked-in">0</span>)
+            </button>
+            <button onclick="filterReservations('all')" id="res-tab-all" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer">
+              Barchasi
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs text-stone-500 bg-white px-3.5 py-2 rounded-2xl border border-stone-100">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>Bo‘sh stollar: <strong class="text-stone-800" id="available-tables-count">4 / 6</strong></span>
+          </div>
+        </div>
+
+        <!-- Reservations List Grouped by Date (Inspired by Image 3 clean rows) -->
+        <div id="reservations-list-container" class="space-y-6">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- TAB 3: BUYURTMALAR (ORDERS HISTORY & LIVE TRACKING)             -->
+      <!-- =============================================================== -->
+      <div id="view-orders" class="hidden space-y-6 animate-pop">
+        <div class="bg-white p-6 rounded-3xl border border-stone-100 shadow-card">
+          <h1 class="text-2xl font-extrabold text-stone-900 tracking-tight">Mening buyurtmalarim</h1>
+          <p class="text-xs text-stone-500 mt-1">Faol va yakunlangan buyurtmalar holatini kuzatib boring</p>
+        </div>
+
+        <div id="orders-history-container" class="space-y-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- TAB 4: SEVIMLILAR (FAVOURITES)                                  -->
+      <!-- =============================================================== -->
+      <div id="view-favourites" class="hidden space-y-6 animate-pop">
+        <div class="bg-white p-6 rounded-3xl border border-stone-100 shadow-card">
+          <h1 class="text-2xl font-extrabold text-stone-900 tracking-tight">Sevimli taomlarim</h1>
+          <p class="text-xs text-stone-500 mt-1">Yurakcha bosib saqlab qo‘ygan eng mazali taomlaringiz</p>
+        </div>
+
+        <div id="favourites-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+    </main>
+
+    <!-- ================= RIGHT STICKY ORDER DRAWER (IMAGE 2 INSPIRED) ================= -->
+    <!-- Backdrop for mobile/tablet drawer -->
+    <div id="cart-backdrop" onclick="toggleCartDrawer()" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-40 hidden xl:hidden"></div>
+
+    <aside id="right-cart-sidebar" class="fixed xl:sticky top-0 right-0 z-50 xl:z-20 h-screen w-full sm:w-[380px] bg-white border-l border-stone-100 flex flex-col justify-between p-6 shadow-2xl xl:shadow-soft transition-transform duration-300 translate-x-full xl:translate-x-0 shrink-0">
+      <!-- Top Cart Header -->
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-stone-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand-orangeLight text-brand-orange flex items-center justify-center">
+              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-stone-900 leading-none">Mening buyurtmam</h2>
+              <p id="cart-mode-subtitle" class="text-xs text-stone-400 mt-1">Yetkazib berish • 25-35 daq</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button onclick="clearCart()" title="Savatni tozalash" class="p-2 rounded-xl text-stone-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+            <button onclick="toggleCartDrawer()" class="xl:hidden p-2 rounded-xl text-stone-500 hover:bg-stone-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Free Delivery Progress Bar -->
+        <div class="mt-4 p-3 rounded-2xl bg-brand-cream border border-stone-200/60">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+            <span id="free-delivery-text" class="text-stone-700">Bepul yetkazishgacha: 45 000 so‘m</span>
+            <span id="free-delivery-percent" class="text-brand-orange font-bold">55%</span>
+          </div>
+          <div class="w-full h-2 bg-stone-200/80 rounded-full overflow-hidden">
+            <div id="free-delivery-bar" class="h-full bg-gradient-to-r from-brand-orange to-amber-500 rounded-full transition-all duration-500" style="width: 55%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Cart Items List -->
+      <div id="cart-items-list" class="flex-1 overflow-y-auto my-4 pr-1 space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Bottom Checkout Summary -->
+      <div class="pt-4 border-t border-dashed border-stone-200 space-y-3">
+        <div class="space-y-2 text-sm">
+          <div class="flex items-center justify-between text-stone-500">
+            <span>Taomlar narxi:</span>
+            <span id="cart-subtotal" class="font-semibold text-stone-800">0 so‘m</span>
+          </div>
+          <div class="flex items-center justify-between text-stone-500">
+            <div class="flex items-center gap-1.5">
+              <span>Yetkazib berish:</span>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-100 text-amber-800">30-40 daq</span>
+            </div>
+            <span id="cart-delivery-fee" class="font-semibold text-stone-800">15 000 so‘m</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+          <span class="text-sm font-bold text-stone-600">Jami summa:</span>
+          <span id="cart-total" class="text-xl font-extrabold text-stone-900">0 so‘m</span>
+        </div>
+
+        <button
+          id="checkout-btn"
+          onclick="handleCheckout()"
+          class="w-full py-3.5 px-5 rounded-2xl bg-brand-emerald hover:bg-emerald-600 disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>Buyurtma berish</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ================= MODAL 1: ORDER CONFIRMATION & TRACKER ================= -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-stone-100 animate-pop relative overflow-hidden">
+      <div class="text-center">
+        <div class="relative w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center pulse-ring">
+          <i data-lucide="check-circle-2" class="w-9 h-9 relative z-10"></i>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold">Buyurtma #FG-8492</span>
+        <h3 class="text-xl font-extrabold text-stone-900 mt-2">Buyurtmangiz qabul qilindi!</h3>
+        <p class="text-xs text-stone-500 mt-1">Oshpazlarimiz taomlarni tayyorlashni boshlashdi. Kuryer taxminan <strong class="text-stone-800">30 daqiqada</strong> yetib boradi.</p>
+      </div>
+
+      <!-- Animated Progress Steps -->
+      <div class="my-6 bg-brand-cream rounded-2xl p-4 border border-stone-200/60 space-y-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="check" class="w-4 h-4"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-stone-900">Buyurtma tasdiqlandi</p>
+            <p class="text-[11px] text-stone-400">Hozirgina</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div id="step-cooking-icon" class="w-7 h-7 rounded-full bg-brand-orange text-white flex items-center justify-center shrink-0 animate-pulse">
+            <i data-lucide="flame" class="w-4 h-4"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-stone-900">Oshxonada tayyorlanmoqda</p>
+            <p class="text-[11px] text-brand-orange font-semibold">Jarayonda...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 opacity-50" id="step-courier">
+          <div class="w-7 h-7 rounded-full bg-stone-200 text-stone-600 flex items-center justify-center shrink-0">
+            <i data-lucide="bike" class="w-4 h-4"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-stone-800">Kuryer yo‘lga chiqdi</p>
+            <p class="text-[11px] text-stone-400">Kutilmoqda</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button onclick="closeCheckoutModal(true)" class="flex-1 py-3 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition-colors cursor-pointer">
+          Buyurtmalarni ko‘rish
+        </button>
+        <button onclick="closeCheckoutModal(false)" class="flex-1 py-3 px-4 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold shadow-md shadow-brand-orange/25 transition-colors cursor-pointer">
+          Ajoyib, rahmat!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: NEW TABLE RESERVATION ================= -->
+  <div id="reservation-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-100 animate-pop">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+        <div>
+          <h3 id="res-modal-title" class="text-lg font-extrabold text-stone-900">Yangi stol bron qilish</h3>
+          <p class="text-xs text-stone-400">Qulay stol va vaqtni tanlang</p>
+        </div>
+        <button onclick="closeReservationModal()" class="p-2 rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitReservation(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1.5">Mehmon ismi va familiyasi</label>
+          <input type="text" id="res-guest-name" required placeholder="Masalan: Jasur Alimov" class="w-full px-3.5 py-2.5 rounded-xl bg-brand-cream border border-stone-200 focus:border-brand-orange focus:bg-white text-sm outline-none transition-all">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">Stolni tanlang</label>
+            <select id="res-table" class="w-full px-3 py-2.5 rounded-xl bg-brand-cream border border-stone-200 focus:border-brand-orange focus:bg-white text-sm font-semibold outline-none">
+              <option value="T1">Stol T1 (2 kishilik)</option>
+              <option value="T2">Stol T2 (4 kishilik)</option>
+              <option value="T3">Stol T3 (4 kishilik)</option>
+              <option value="T4">Stol T4 (6 kishilik VIP)</option>
+              <option value="T5">Stol T5 (2 kishilik Terassa)</option>
+              <option value="T6">Stol T6 (8 kishilik Oila)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">Mehmonlar soni</label>
+            <input type="number" id="res-guests-count" min="1" max="12" value="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-brand-cream border border-stone-200 focus:border-brand-orange focus:bg-white text-sm font-semibold outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">Sana</label>
+            <select id="res-date" class="w-full px-3 py-2.5 rounded-xl bg-brand-cream border border-stone-200 focus:border-brand-orange focus:bg-white text-sm font-semibold outline-none">
+              <option value="Bugun, 28-Noyabr">Bugun, 28-Noyabr</option>
+              <option value="Ertaga, 29-Noyabr">Ertaga, 29-Noyabr</option>
+              <option value="Dushanba, 30-Noyabr">Dushanba, 30-Noyabr</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">Vaqt</label>
+            <input type="time" id="res-time" value="19:30" required class="w-full px-3.5 py-2.5 rounded-xl bg-brand-cream border border-stone-200 focus:border-brand-orange focus:bg-white text-sm font-semibold outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1.5">Restoran filiali</label>
+          <select id="res-restaurant" class="w-full px-3 py-2.5 rounded-xl bg-brand-cream border border-stone-200 focus:border-brand-orange focus:bg-white text-sm font-semibold outline-none">
+            <option value="Rayhon Milliy Taomlar">Rayhon Milliy Taomlar (Toshkent City)</option>
+            <option value="Caravan Restorani">Caravan Restorani (Yakkasaroy)</option>
+            <option value="Bella Napoli Pizzeria">Bella Napoli Pizzeria (Amir Temur)</option>
+            <option value="Yapona Mama">Yapona Mama (Mirabad)</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeReservationModal()" class="flex-1 py-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer">
+            Bekor qilish
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold shadow-md shadow-brand-orange/25 transition-colors cursor-pointer">
+            Bronni tasdiqlash
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT APPLICATION LOGIC ================= -->
+  <script>
+    // 1. DATA MODELS (Uzbek Localization & Curated Unsplash Images)
+    const CATEGORIES = [
+      { id: 'all', name: 'Hammasi', icon: '🍽️' },
+      { id: 'milliy', name: 'Milliy taomlar', icon: '🥘' },
+      { id: 'pizza', name: 'Pitsa', icon: '🍕' },
+      { id: 'burger', name: 'Burger', icon: '🍔' },
+      { id: 'sushi', name: 'Sushi', icon: '🍣' },
+      { id: 'pasta', name: 'Pasta', icon: '🍝' },
+      { id: 'salat', name: 'Salatlar', icon: '🥗' },
+    ];
+
+    const RESTAURANTS = [
+      {
+        id: 'r1',
+        name: 'Rayhon Milliy Taomlar',
+        rating: 4.9,
+        reviews: 1420,
+        category: 'Milliy taomlar',
+        distance: '1.2 km',
+        time: '25-35 daq',
+        promo: 'Bepul yetkazish',
+        promoType: 'free',
+        emoji: '🥘',
+        bg: 'bg-amber-50'
+      },
+      {
+        id: 'r2',
+        name: 'Bella Napoli Pizzeria',
+        rating: 4.8,
+        reviews: 865,
+        category: 'Pitsa • Pasta',
+        distance: '2.4 km',
+        time: '20-30 daq',
+        promo: '2+1 aksiya',
+        promoType: 'deal',
+        emoji: '🍕',
+        bg: 'bg-red-50'
+      },
+      {
+        id: 'r3',
+        name: 'Black Star Burger',
+        rating: 4.7,
+        reviews: 2130,
+        category: 'Burger • Fri',
+        distance: '1.8 km',
+        time: '15-25 daq',
+        promo: 'Bepul yetkazish',
+        promoType: 'free',
+        emoji: '🍔',
+        bg: 'bg-orange-50'
+      },
+      {
+        id: 'r4',
+        name: 'Yapona Mama',
+        rating: 4.9,
+        reviews: 940,
+        category: 'Sushi • Roll',
+        distance: '3.1 km',
+        time: '30-40 daq',
+        promo: '2+1 aksiya',
+        promoType: 'deal',
+        emoji: '🍣',
+        bg: 'bg-rose-50'
+      },
+      {
+        id: 'r5',
+        name: 'Caravan Restorani',
+        rating: 4.8,
+        reviews: 610,
+        category: 'Shashlik • Milliy',
+        distance: '2.9 km',
+        time: '30-45 daq',
+        promo: '10 000 so‘m',
+        promoType: 'standard',
+        emoji: '🍢',
+        bg: 'bg-emerald-50'
+      },
+      {
+        id: 'r6',
+        name: 'Green Leaf Cafe',
+        rating: 4.6,
+        reviews: 430,
+        category: 'Salatlar • Sog‘lom',
+        distance: '0.9 km',
+        time: '15-20 daq',
+        promo: 'Bepul yetkazish',
+        promoType: 'free',
+        emoji: '🥗',
+        bg: 'bg-lime-50'
+      }
+    ];
+
+    const DISHES = [
+      {
+        id: 1,
+        name: 'Toshkent To‘y Oshi (Maxsus)',
+        restaurant: 'Rayhon Milliy Taomlar',
+        category: 'milliy',
+        rating: 4.9,
+        reviews: 520,
+        time: '25-35 daq',
+        price: 45000,
+        promo: 'Bepul yetkazish',
+        isPromo: true,
+        image: 'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 2,
+        name: 'Margarita & Pepperoni Pitsa',
+        restaurant: 'Bella Napoli Pizzeria',
+        category: 'pizza',
+        rating: 4.8,
+        reviews: 340,
+        time: '20-30 daq',
+        price: 78000,
+        promo: '2+1 aksiya',
+        isPromo: true,
+        image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 3,
+        name: 'Double Cheeseburger Set',
+        restaurant: 'Black Star Burger',
+        category: 'burger',
+        rating: 4.7,
+        reviews: 890,
+        time: '15-25 daq',
+        price: 54000,
+        promo: 'Bepul yetkazish',
+        isPromo: true,
+        image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 4,
+        name: 'Filadelfiya Klassik Roll (8 dona)',
+        restaurant: 'Yapona Mama',
+        category: 'sushi',
+        rating: 4.9,
+        reviews: 412,
+        time: '30-40 daq',
+        price: 69000,
+        promo: '2+1 aksiya',
+        isPromo: true,
+        image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 5,
+        name: 'Tovuqli Fettuccine Alfredo',
+        restaurant: 'Bella Napoli Pizzeria',
+        category: 'pasta',
+        rating: 4.7,
+        reviews: 215,
+        time: '20-30 daq',
+        price: 52000,
+        promo: '',
+        isPromo: false,
+        image: 'https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 6,
+        name: 'Klassik Sezar Salati',
+        restaurant: 'Green Leaf Cafe',
+        category: 'salat',
+        rating: 4.8,
+        reviews: 310,
+        time: '15-20 daq',
+        price: 38000,
+        promo: 'Bepul yetkazish',
+        isPromo: true,
+        image: 'https://images.unsplash.com/photo-1550304943-4f24f54ddde9?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 7,
+        name: 'Qo‘y go‘shtli Qozon Kabob',
+        restaurant: 'Caravan Restorani',
+        category: 'milliy',
+        rating: 4.9,
+        reviews: 640,
+        time: '30-45 daq',
+        price: 65000,
+        promo: '',
+        isPromo: false,
+        image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 8,
+        name: 'BBQ Crispy Chicken Burger',
+        restaurant: 'Black Star Burger',
+        category: 'burger',
+        rating: 4.6,
+        reviews: 295,
+        time: '20-25 daq',
+        price: 46000,
+        promo: '2+1 aksiya',
+        isPromo: true,
+        image: 'https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=700&q=80'
+      },
+      {
+        id: 9,
+        name: 'Avokado va Lososli Yangi Salat',
+        restaurant: 'Green Leaf Cafe',
+        category: 'salat',
+        rating: 4.9,
+        reviews: 185,
+        time: '15-20 daq',
+        price: 56000,
+        promo: '',
+        isPromo: false,
+        image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=700&q=80'
+      }
+    ];
+
+    // 2. APPLICATION STATE
+    let state = {
+      activeTab: 'explore',
+      selectedCategory: 'all',
+      searchQuery: '',
+      promoOnly: false,
+      sortBy: 'popular',
+      deliveryMode: 'delivery', // 'delivery' | 'pickup'
+      favourites: [1, 4],
+      cart: [
+        { dishId: 1, qty: 1 },
+        { dishId: 3, qty: 1 }
+      ],
+      orders: [
+        {
+          id: 'FG-8410',
+          date: 'Kecha, 20:15',
+          restaurant: 'Bella Napoli Pizzeria',
+          items: '1x Margarita Pitsa, 1x Sezar Salati',
+          total: 116000,
+          status: 'Yetkazib berildi'
+        }
+      ],
+      reservations: [
+        {
+          id: 'res-1',
+          date: 'Bugun, 28-Noyabr',
+          table: 'T1',
+          guests: 2,
+          time: '18:30',
+          guestName: 'Sardor Rahimov',
+          restaurant: 'Rayhon Milliy Taomlar',
+          status: 'upcoming'
+        },
+        {
+          id: 'res-2',
+          date: 'Bugun, 28-Noyabr',
+          table: 'T4',
+          guests: 5,
+          time: '19:45',
+          guestName: 'Nilufar Usmonova',
+          restaurant: 'Caravan Restorani',
+          status: 'upcoming'
+        },
+        {
+          id: 'res-3',
+          date: 'Bugun, 28-Noyabr',
+          table: 'T2',
+          guests: 3,
+          time: '17:00',
+          guestName: 'Bobur Mirzayev',
+          restaurant: 'Bella Napoli Pizzeria',
+          status: 'checked-in'
+        },
+        {
+          id: 'res-4',
+          date: 'Ertaga, 29-Noyabr',
+          table: 'T6',
+          guests: 6,
+          time: '20:00',
+          guestName: 'Aziza Tursunova',
+          restaurant: 'Yapona Mama',
+          status: 'upcoming'
+        }
+      ],
+      reservationFilter: 'upcoming',
+      isQuickWalkIn: false
+    };
+
+    // Helper: Format UZS currency cleanly
+    function formatUZS(amount) {
+      return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m';
+    }
+
+    // Helper: Show non-blocking Toast notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-stone-900 text-white' : 'bg-brand-orange text-white';
+      toast.className = `${bgClass} px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 animate-pop pointer-events-auto`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-white'}"></span>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2400);
+    }
+
+    // 3. RENDERING FUNCTIONS
+    function renderCategories() {
+      const container = document.getElementById('category-pills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = state.selectedCategory === cat.id;
+        return `
+          <button
+            onclick="selectCategory('${cat.id}')"
+            class="group flex flex-col items-center justify-center min-w-[88px] sm:min-w-[96px] py-3.5 px-3 rounded-3xl border transition-all cursor-pointer shrink-0 ${
+              isActive
+                ? 'bg-white border-brand-emerald ring-2 ring-brand-emerald/20 shadow-card'
+                : 'bg-white border-stone-100 hover:border-stone-200 hover:-translate-y-0.5 shadow-2xs'
+            }"
+          >
+            <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl mb-2 transition-transform group-hover:scale-110 ${
+              isActive ? 'bg-brand-emeraldLight' : 'bg-brand-cream'
+            }">
+              ${cat.icon}
+            </div>
+            <span class="text-xs font-bold ${isActive ? 'text-stone-900' : 'text-stone-600'}">${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderRestaurants() {
+      const container = document.getElementById('restaurants-grid');
+      container.innerHTML = RESTAURANTS.map(rest => {
+        const promoBadge = rest.promoType === 'free'
+          ? `<span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-600 text-[11px] font-bold">${rest.promo}</span>`
+          : rest.promoType === 'deal'
+          ? `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">${rest.promo}</span>`
+          : `<span class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-600 text-[11px] font-bold">${rest.promo}</span>`;
+
+        return `
+          <div onclick="filterByRestaurant('${rest.name}')" class="group bg-white p-4 rounded-3xl border border-stone-100 hover:border-brand-orange/30 shadow-card hover:shadow-soft transition-all cursor-pointer flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl ${rest.bg} flex items-center justify-center text-3xl shrink-0 group-hover:scale-105 transition-transform">
+              ${rest.emoji}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-stone-900 truncate group-hover:text-brand-orange transition-colors">${rest.name}</h3>
+              </div>
+              <div class="flex items-center gap-2 mt-1 text-xs">
+                <span class="flex items-center gap-1 font-bold text-stone-800">
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                  ${rest.rating}
+                </span>
+                <span class="text-stone-400">(${rest.reviews})</span>
+                <span class="text-stone-300">•</span>
+                <span class="text-stone-500 truncate">${rest.category}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-2.5">
+                ${promoBadge}
+                <span class="text-[11px] font-semibold text-stone-400 flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3 h-3"></i>
+                  ${rest.time}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getFilteredDishes() {
+      let list = [...DISHES];
+
+      if (state.selectedCategory !== 'all') {
+        list = list.filter(d => d.category === state.selectedCategory);
+      }
+      if (state.promoOnly) {
+        list = list.filter(d => d.isPromo);
+      }
+      if (state.searchQuery.trim() !== '') {
+        const q = state.searchQuery.toLowerCase();
+        list = list.filter(d =>
+          d.name.toLowerCase().includes(q) ||
+          d.restaurant.toLowerCase().includes(q)
+        );
+      }
+
+      if (state.sortBy === 'rating') {
+        list.sort((a, b) => b.rating - a.rating);
+      } else if (state.sortBy === 'price-asc') {
+        list.sort((a, b) => a.price - b.price);
+      } else if (state.sortBy === 'price-desc') {
+        list.sort((a, b) => b.price - a.price);
+      }
+
+      return list;
+    }
+
+    function renderDishesCard(dish) {
+      const isFav = state.favourites.includes(dish.id);
+      const cartItem = state.cart.find(c => c.dishId === dish.id);
+
+      return `
+        <div class="group bg-white rounded-3xl p-3.5 border border-stone-100 hover:border-brand-orange/25 shadow-card hover:shadow-soft transition-all flex flex-col justify-between">
+          <div>
+            <!-- Image Container -->
+            <div class="relative h-44 w-full rounded-2xl overflow-hidden bg-stone-100 mb-3.5">
+              <img
+                src="${dish.image}"
+                alt="${dish.name}"
+                onerror="this.src='https://placehold.co/600x400/FFF1EC/FF5A1F?text=FoodGo'"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <!-- Top Badges -->
+              <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                ${dish.promo
+                  ? `<span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold backdrop-blur-md shadow-xs ${
+                      dish.promo.includes('aksiya')
+                        ? 'bg-rose-500/90 text-white'
+                        : 'bg-white/95 text-sky-600'
+                    }">${dish.promo}</span>`
+                  : '<span></span>'
+                }
+
+                <button
+                  onclick="toggleFavourite(${dish.id})"
+                  class="w-8 h-8 rounded-xl bg-white/90 backdrop-blur-md flex items-center justify-center shadow-xs hover:scale-110 transition-transform cursor-pointer ${
+                    isFav ? 'text-rose-500' : 'text-stone-400 hover:text-rose-500'
+                  }"
+                >
+                  <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500' : ''}"></i>
+                </button>
+              </div>
+
+              <!-- Delivery time pill -->
+              <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-xl bg-stone-900/75 backdrop-blur-xs text-white text-[11px] font-semibold flex items-center gap-1">
+                <i data-lucide="clock" class="w-3 h-3 text-brand-orange"></i>
+                <span>${dish.time}</span>
+              </div>
+            </div>
+
+            <!-- Meta & Title -->
+            <div class="px-1">
+              <div class="flex items-center justify-between text-xs text-stone-500 mb-1">
+                <span class="truncate font-medium">${dish.restaurant}</span>
+                <span class="flex items-center gap-1 font-bold text-stone-800 shrink-0">
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                  ${dish.rating}
+                </span>
+              </div>
+              <h3 class="text-base font-extrabold text-stone-900 leading-snug line-clamp-1 group-hover:text-brand-orange transition-colors">
+                ${dish.name}
+              </h3>
+            </div>
+          </div>
+
+          <!-- Price & Interactive Add to Cart -->
+          <div class="flex items-center justify-between gap-2 pt-3.5 mt-3 border-t border-stone-100 px-1">
+            <div>
+              <span class="text-[11px] text-stone-400 block leading-none">Narxi</span>
+              <span class="text-base font-extrabold text-stone-900">${formatUZS(dish.price)}</span>
+            </div>
+
+            ${
+              cartItem
+                ? `<div class="flex items-center gap-2 bg-brand-orangeLight border border-brand-orange/20 rounded-xl p-1">
+                    <button onclick="updateCartQty(${dish.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-brand-orange font-bold flex items-center justify-center hover:bg-brand-orange hover:text-white transition-colors cursor-pointer">
+                      <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <span class="text-xs font-extrabold text-stone-900 min-w-[18px] text-center">${cartItem.qty}</span>
+                    <button onclick="updateCartQty(${dish.id}, 1)" class="w-7 h-7 rounded-lg bg-brand-orange text-white font-bold flex items-center justify-center hover:bg-brand-orangeHover transition-colors cursor-pointer">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>`
+                : `<button
+                    onclick="addToCart(${dish.id})"
+                    class="px-3.5 py-2.5 rounded-xl bg-brand-orangeLight hover:bg-brand-orange text-brand-orange hover:text-white text-xs font-extrabold transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Savatga</span>
+                  </button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDishes() {
+      const grid = document.getElementById('dishes-grid');
+      const emptyState = document.getElementById('empty-dishes-state');
+      const filtered = getFilteredDishes();
+
+      const catObj = CATEGORIES.find(c => c.id === state.selectedCategory);
+      document.getElementById('active-filter-label').textContent =
+        state.promoOnly
+          ? `Chegirmali taomlar (${filtered.length} ta)`
+          : `${catObj ? catObj.name : 'Barcha taomlar'} (${filtered.length} ta)`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        grid.innerHTML = filtered.map(dish => renderDishesCard(dish)).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById('cart-items-list');
+      const subtotalEl = document.getElementById('cart-subtotal');
+      const deliveryEl = document.getElementById('cart-delivery-fee');
+      const totalEl = document.getElementById('cart-total');
+      const badgeEl = document.getElementById('header-cart-badge');
+      const checkoutBtn = document.getElementById('checkout-btn');
+
+      const totalCount = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      badgeEl.textContent = totalCount;
+      badgeEl.classList.toggle('hidden', totalCount === 0);
+
+      if (state.cart.length === 0) {
+        listEl.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-10 px-4">
+            <div class="w-16 h-16 rounded-3xl bg-brand-cream flex items-center justify-center text-3xl mb-3">🛒</div>
+            <h4 class="text-sm font-extrabold text-stone-800">Savatchangiz bo‘sh</h4>
+            <p class="text-xs text-stone-400 mt-1">Mazali taomlardan birini tanlab "+ Savatga" tugmasini bosing</p>
+          </div>
+        `;
+        subtotalEl.textContent = '0 so‘m';
+        deliveryEl.textContent = '0 so‘m';
+        totalEl.textContent = '0 so‘m';
+        checkoutBtn.disabled = true;
+        updateFreeDeliveryBar(0);
+        lucide.createIcons();
+        return;
+      }
+
+      checkoutBtn.disabled = false;
+      let subtotal = 0;
+
+      listEl.innerHTML = state.cart.map(item => {
+        const dish = DISHES.find(d => d.id === item.dishId);
+        if (!dish) return '';
+        const lineTotal = dish.price * item.qty;
+        subtotal += lineTotal;
+
+        return `
+          <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-brand-cream/80 border border-stone-200/50 hover:border-stone-200 transition-all">
+            <img src="${dish.image}" alt="${dish.name}" class="w-14 h-14 rounded-xl object-cover shrink-0">
+            <div class="flex-1 min-w-0">
+              <h4 class="text-xs font-extrabold text-stone-900 truncate">${dish.name}</h4>
+              <p class="text-[11px] font-bold text-brand-orange mt-0.5">${formatUZS(lineTotal)}</p>
+              <div class="flex items-center gap-2 mt-1.5">
+                <button onclick="updateCartQty(${dish.id}, -1)" class="w-6 h-6 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 flex items-center justify-center cursor-pointer">
+                  <i data-lucide="minus" class="w-3 h-3"></i>
+                </button>
+                <span class="text-xs font-extrabold text-stone-900 min-w-[16px] text-center">${item.qty}</span>
+                <button onclick="updateCartQty(${dish.id}, 1)" class="w-6 h-6 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 flex items-center justify-center cursor-pointer">
+                  <i data-lucide="plus" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const FREE_THRESHOLD = 100000;
+      const isPickup = state.deliveryMode === 'pickup';
+      const deliveryFee = (isPickup || subtotal >= FREE_THRESHOLD) ? 0 : 15000;
+      const total = subtotal + deliveryFee;
+
+      subtotalEl.textContent = formatUZS(subtotal);
+      deliveryEl.innerHTML = deliveryFee === 0
+        ? `<span class="text-emerald-600 font-bold">Bepul</span>`
+        : formatUZS(deliveryFee);
+      totalEl.textContent = formatUZS(total);
+
+      updateFreeDeliveryBar(subtotal);
+      lucide.createIcons();
+    }
+
+    function updateFreeDeliveryBar(subtotal) {
+      const FREE_THRESHOLD = 100000;
+      const textEl = document.getElementById('free-delivery-text');
+      const percentEl = document.getElementById('free-delivery-percent');
+      const barEl = document.getElementById('free-delivery-bar');
+
+      if (state.deliveryMode === 'pickup') {
+        textEl.textContent = 'Olib ketish tanlangan (Yetkazish 0 so‘m)';
+        percentEl.textContent = '100%';
+        barEl.style.width = '100%';
+        return;
+      }
+
+      if (subtotal >= FREE_THRESHOLD) {
+        textEl.innerHTML = `<span class="text-emerald-600">Tabriklaymiz! Yetkazib berish bepul 🎉</span>`;
+        percentEl.textContent = '100%';
+        barEl.style.width = '100%';
+      } else {
+        const diff = FREE_THRESHOLD - subtotal;
+        const pct = Math.min(100, Math.round((subtotal / FREE_THRESHOLD) * 100));
+        textEl.textContent = `Bepul yetkazishgacha: ${formatUZS(diff)}`;
+        percentEl.textContent = `${pct}%`;
+        barEl.style.width = `${pct}%`;
+      }
+    }
+
+    // Render Reservations (Inspired by Image 3 clean table layout)
+    function renderReservations() {
+      const container = document.getElementById('reservations-list-container');
+      const upcomingCount = state.reservations.filter(r => r.status === 'upcoming').length;
+      const checkedInCount = state.reservations.filter(r => r.status === 'checked-in').length;
+
+      document.getElementById('count-upcoming').textContent = upcomingCount;
+      document.getElementById('count-checked-in').textContent = checkedInCount;
+      document.getElementById('sidebar-res-badge').textContent = upcomingCount;
+
+      const occupiedTables = new Set(state.reservations.filter(r => r.date.includes('Bugun')).map(r => r.table));
+      document.getElementById('available-tables-count').textContent = `${Math.max(0, 6 - occupiedTables.size)} / 6`;
+
+      // Update filter button styles
+      ['upcoming', 'checked-in', 'all'].forEach(tab => {
+        const btn = document.getElementById(`res-tab-${tab}`);
+        if (state.reservationFilter === tab) {
+          btn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-white transition-all cursor-pointer';
+        } else {
+          btn.className = 'px-4 py-2 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer';
+        }
+      });
+
+      const filtered = state.reservations.filter(r => {
+        if (state.reservationFilter === 'all') return true;
+        return r.status === state.reservationFilter;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 text-center border border-stone-100 shadow-card">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-brand-orangeLight text-brand-orange flex items-center justify-center text-2xl">📅</div>
+            <h3 class="text-sm font-extrabold text-stone-900">Ushbu bo‘limda bronlar yo‘q</h3>
+            <p class="text-xs text-stone-500 mt-1 mb-4">Yangi stol band qilish uchun yuqoridagi "+ Yangi bron" tugmasini bosing</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Group by Date
+      const grouped = filtered.reduce((acc, item) => {
+        acc[item.date] = acc[item.date] || [];
+        acc[item.date].push(item);
+        return acc;
+      }, {});
+
+      container.innerHTML = Object.entries(grouped).map(([dateLabel, items]) => `
+        <div class="space-y-2.5">
+          <h3 class="text-sm font-extrabold text-stone-800 px-1">${dateLabel}</h3>
+          <div class="space-y-2.5">
+            ${items.map(res => `
+              <div class="bg-white rounded-2xl p-4 border border-stone-100 hover:border-stone-200 shadow-card flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 transition-all">
+                <div class="flex items-center gap-4 min-w-0">
+                  <!-- Table Badge (Like Image 3 T1, T2) -->
+                  <div class="w-14 h-14 rounded-2xl bg-brand-cream border border-stone-200/70 flex flex-col items-center justify-center shrink-0">
+                    <span class="text-[10px] font-bold text-stone-400 uppercase">Stol</span>
+                    <span class="text-base font-extrabold text-stone-900">${res.table}</span>
+                  </div>
+
+                  <!-- Guests & Time -->
+                  <div class="space-y-1 shrink-0">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-stone-700">
+                      <i data-lucide="users" class="w-3.5 h-3.5 text-stone-400"></i>
+                      <span>${res.guests} kishi</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-xs font-semibold text-stone-500">
+                      <i data-lucide="clock" class="w-3.5 h-3.5 text-brand-orange"></i>
+                      <span>${res.time}</span>
+                    </div>
+                  </div>
+
+                  <div class="h-8 w-px bg-stone-100 hidden sm:block"></div>
+
+                  <!-- Guest Name & Restaurant -->
+                  <div class="min-w-0">
+                    <p class="text-sm font-extrabold text-stone-900 truncate">${res.guestName}</p>
+                    <p class="text-xs text-stone-400 truncate">${res.restaurant}</p>
+                  </div>
+                </div>
+
+                <!-- Right Status / Check-in Action -->
+                <div class="flex items-center gap-2 ml-auto">
+                  ${
+                    res.status === 'upcoming'
+                      ? `<button onclick="checkInReservation('${res.id}')" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer flex items-center gap-1.5">
+                          <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                          <span>Keldi (Check-in)</span>
+                        </button>`
+                      : `<span class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1.5">
+                          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                          <span>Joylashtirilgan</span>
+                        </span>`
+                  }
+                  <button onclick="deleteReservation('${res.id}')" title="O'chirish" class="p-2 rounded-xl text-stone-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderOrdersHistory() {
+      const container = document.getElementById('orders-history-container');
+      const badge = document.getElementById('sidebar-orders-badge');
+      badge.textContent = state.orders.length;
+      badge.classList.toggle('hidden', state.orders.length === 0);
+
+      container.innerHTML = state.orders.map(order => `
+        <div class="bg-white p-5 rounded-3xl border border-stone-100 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-brand-orangeLight text-brand-orange">${order.id}</span>
+              <span class="text-xs text-stone-400">${order.date}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                order.status === 'Tayyorlanmoqda' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'
+              }">${order.status}</span>
+            </div>
+            <h3 class="text-base font-extrabold text-stone-900 pt-1">${order.restaurant}</h3>
+            <p class="text-xs text-stone-500">${order.items}</p>
+          </div>
+
+          <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-stone-100">
+            <span class="text-base font-extrabold text-stone-900">${formatUZS(order.total)}</span>
+            <button onclick="switchTab('explore')" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-brand-orange hover:text-white text-stone-700 text-xs font-bold transition-colors cursor-pointer">
+              Qayta buyurtma
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderFavourites() {
+      const grid = document.getElementById('favourites-grid');
+      const badge = document.getElementById('sidebar-fav-badge');
+      badge.textContent = state.favourites.length;
+
+      const favDishes = DISHES.filter(d => state.favourites.includes(d.id));
+      if (favDishes.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-stone-100 shadow-card">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-2xl">❤️</div>
+            <h3 class="text-sm font-extrabold text-stone-900">Sevimli taomlar ro‘yxati bo‘sh</h3>
+            <p class="text-xs text-stone-500 mt-1 mb-4">Asosiy sahifada taom ustidagi yurakcha belgisini bosing</p>
+            <button onclick="switchTab('explore')" class="px-4 py-2 rounded-xl bg-brand-orange text-white text-xs font-bold">Taomlarni ko‘rish</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = favDishes.map(dish => renderDishesCard(dish)).join('');
+      lucide.createIcons();
+    }
+
+    // 4. INTERACTIVE HANDLERS
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+
+      // Hide all views
+      ['explore', 'reservations', 'orders', 'favourites'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      // Update sidebar active styles
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'nav-item w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-semibold transition-all bg-brand-orangeLight text-brand-orange border border-brand-orange/20 shadow-xs';
+        } else {
+          btn.className = 'nav-item w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-medium text-stone-500 hover:bg-stone-50 hover:text-stone-900 transition-all cursor-pointer';
+        }
+      });
+
+      if (tabName === 'reservations') renderReservations();
+      if (tabName === 'orders') renderOrdersHistory();
+      if (tabName === 'favourites') renderFavourites();
+      if (tabName === 'explore') renderDishes();
+
+      // Close mobile sidebar if open
+      const sidebar = document.getElementById('left-sidebar');
+      if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        toggleMobileSidebar();
+      }
+      lucide.createIcons();
+    }
+
+    function selectCategory(catId) {
+      state.selectedCategory = catId;
+      renderCategories();
+      renderDishes();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      document.getElementById('clear-search-btn').classList.toggle('hidden', val.trim() === '');
+      if (state.activeTab !== 'explore') switchTab('explore');
+      renderDishes();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderDishes();
+    }
+
+    function filterByRestaurant(restName) {
+      state.searchQuery = restName;
+      document.getElementById('search-input').value = restName;
+      document.getElementById('clear-search-btn').classList.remove('hidden');
+      renderDishes();
+      showToast(`${restName} menyusi filtrlandi`);
+    }
+
+    function togglePromoOnly() {
+      state.promoOnly = !state.promoOnly;
+      const btn = document.getElementById('promo-toggle-btn');
+      if (state.promoOnly) {
+        btn.classList.add('border-brand-orange', 'bg-brand-orangeLight', 'text-brand-orange');
+      } else {
+        btn.classList.remove('border-brand-orange', 'bg-brand-orangeLight', 'text-brand-orange');
+      }
+      renderDishes();
+    }
+
+    function applyPromoFilter() {
+      if (state.activeTab !== 'explore') switchTab('explore');
+      state.promoOnly = true;
+      const btn = document.getElementById('promo-toggle-btn');
+      if (btn) btn.classList.add('border-brand-orange', 'bg-brand-orangeLight', 'text-brand-orange');
+      renderDishes();
+      showToast('Chegirmali va aksiyadagi taomlar!');
+    }
+
+    function handleSort(val) {
+      state.sortBy = val;
+      renderDishes();
+    }
+
+    function resetFilters() {
+      state.selectedCategory = 'all';
+      state.searchQuery = '';
+      state.promoOnly = false;
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderCategories();
+      renderDishes();
+    }
+
+    function setDeliveryMode(mode) {
+      state.deliveryMode = mode;
+      const delBtn = document.getElementById('mode-delivery');
+      const pickBtn = document.getElementById('mode-pickup');
+      const subtitle = document.getElementById('cart-mode-subtitle');
+
+      if (mode === 'delivery') {
+        delBtn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-orange text-white shadow-xs transition-all cursor-pointer';
+        pickBtn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer';
+        subtitle.textContent = 'Yetkazib berish • 25-35 daq';
+      } else {
+        pickBtn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-brand-orange text-white shadow-xs transition-all cursor-pointer';
+        delBtn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-stone-500 hover:text-stone-900 transition-all cursor-pointer';
+        subtitle.textContent = 'Olib ketish • 15 daqiqada tayyor';
+      }
+      renderCart();
+    }
+
+    function toggleLocationMenu() {
+      document.getElementById('location-dropdown').classList.toggle('hidden');
+    }
+
+    function selectLocation(loc) {
+      document.getElementById('selected-location').textContent = loc;
+      document.getElementById('location-dropdown').classList.add('hidden');
+      showToast(`Manzil o‘zgartirildi: ${loc}`);
+    }
+
+    // Cart Actions
+    function addToCart(dishId) {
+      const existing = state.cart.find(c => c.dishId === dishId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ dishId, qty: 1 });
+      }
+      const dish = DISHES.find(d => d.id === dishId);
+      showToast(`"${dish.name}" savatga qo‘shildi`);
+      renderDishes();
+      if (state.activeTab === 'favourites') renderFavourites();
+      renderCart();
+    }
+
+    function updateCartQty(dishId, delta) {
+      const idx = state.cart.findIndex(c => c.dishId === dishId);
+      if (idx === -1) return;
+
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) {
+        state.cart.splice(idx, 1);
+      }
+      renderDishes();
+      if (state.activeTab === 'favourites') renderFavourites();
+      renderCart();
+    }
+
+    function clearCart() {
+      if (state.cart.length === 0) return;
+      state.cart = [];
+      renderDishes();
+      renderCart();
+      showToast('Savatcha tozalandi', 'info');
+    }
+
+    function toggleFavourite(dishId) {
+      const idx = state.favourites.indexOf(dishId);
+      if (idx === -1) {
+        state.favourites.push(dishId);
+        showToast('Sevimlilarga saqlandi ❤️');
+      } else {
+        state.favourites.splice(idx, 1);
+        showToast('Sevimlilardan olib tashlandi');
+      }
+      document.getElementById('sidebar-fav-badge').textContent = state.favourites.length;
+      renderDishes();
+      if (state.activeTab === 'favourites') renderFavourites();
+    }
+
+    // Checkout & Celebratory Confirmation
+    function handleCheckout() {
+      if (state.cart.length === 0) return;
+
+      const subtotal = state.cart.reduce((sum, item) => {
+        const d = DISHES.find(x => x.id === item.dishId);
+        return sum + (d ? d.price * item.qty : 0);
+      }, 0);
+      const deliveryFee = (state.deliveryMode === 'pickup' || subtotal >= 100000) ? 0 : 15000;
+      const total = subtotal + deliveryFee;
+
+      const itemsSummary = state.cart.map(item => {
+        const d = DISHES.find(x => x.id === item.dishId);
+        return `${item.qty}x ${d.name}`;
+      }).join(', ');
+
+      // Save to Orders history
+      state.orders.unshift({
+        id: 'FG-' + Math.floor(1000 + Math.random() * 9000),
+        date: 'Bugun, Hozirgina',
+        restaurant: 'FoodGo Express',
+        items: itemsSummary,
+        total: total,
+        status: 'Tayyorlanmoqda'
+      });
+
+      // Clear cart
+      state.cart = [];
+      renderCart();
+      renderDishes();
+      renderOrdersHistory();
+
+      // Close mobile cart drawer if open
+      const rightCart = document.getElementById('right-cart-sidebar');
+      if (!rightCart.classList.contains('translate-x-full') && window.innerWidth < 1280) {
+        toggleCartDrawer();
+      }
+
+      // Open Confirmation Modal + Confetti
+      const modal = document.getElementById('checkout-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#FF5A1F', '#10B981', '#F59E0B']
+        });
+      }
+
+      // Simulate progress step update after 2.5 seconds
+      setTimeout(() => {
+        const courierStep = document.getElementById('step-courier');
+        if (courierStep) {
+          courierStep.classList.remove('opacity-50');
+          courierStep.querySelector('div').className = 'w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0';
+          courierStep.querySelector('p:last-child').textContent = 'Kuryer tayinlandi • Azizbek';
+          courierStep.querySelector('p:last-child').className = 'text-[11px] text-emerald-600 font-bold';
+        }
+      }, 2500);
+    }
+
+    function closeCheckoutModal(goToOrders) {
+      const modal = document.getElementById('checkout-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (goToOrders) switchTab('orders');
+    }
+
+    // Reservation Modal & Actions
+    function openReservationModal(isWalkIn = false) {
+      state.isQuickWalkIn = isWalkIn;
+      document.getElementById('res-modal-title').textContent = isWalkIn
+        ? 'Tezkor mehmonni joylashtirish'
+        : 'Yangi stol bron qilish';
+      const modal = document.getElementById('reservation-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReservationModal() {
+      const modal = document.getElementById('reservation-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitReservation(e) {
+      e.preventDefault();
+      const guestName = document.getElementById('res-guest-name').value.trim();
+      const table = document.getElementById('res-table').value;
+      const guests = parseInt(document.getElementById('res-guests-count').value, 10);
+      const date = document.getElementById('res-date').value;
+      const time = document.getElementById('res-time').value;
+      const restaurant = document.getElementById('res-restaurant').value;
+
+      state.reservations.unshift({
+        id: 'res-' + Date.now(),
+        date,
+        table,
+        guests,
+        time,
+        guestName,
+        restaurant,
+        status: state.isQuickWalkIn ? 'checked-in' : 'upcoming'
+      });
+
+      e.target.reset();
+      closeReservationModal();
+      renderReservations();
+      showToast(`${guestName} uchun ${table} stoli muvaffaqiyatli band qilindi!`);
+    }
+
+    function filterReservations(filter) {
+      state.reservationFilter = filter;
+      renderReservations();
+    }
+
+    function checkInReservation(id) {
+      const target = state.reservations.find(r => r.id === id);
+      if (target) {
+        target.status = 'checked-in';
+        renderReservations();
+        showToast(`${target.guestName} (${target.table}) joylashtirildi!`);
+      }
+    }
+
+    function deleteReservation(id) {
+      state.reservations = state.reservations.filter(r => r.id !== id);
+      renderReservations();
+      showToast('Bron o‘chirildi');
+    }
+
+    // Mobile Drawers Toggles
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('left-sidebar');
+      const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function toggleCartDrawer() {
+      const cart = document.getElementById('right-cart-sidebar');
+      const backdrop = document.getElementById('cart-backdrop');
+      cart.classList.toggle('translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      const locDrop = document.getElementById('location-dropdown');
+      if (locDrop && !locDrop.classList.contains('hidden') && !e.target.closest('.relative')) {
+        locDrop.classList.add('hidden');
+      }
+    });
+
+    // 5. INITIALIZE APP ON LOAD
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCategories();
+      renderRestaurants();
+      renderDishes();
+      renderCart();
+      renderReservations();
+      renderOrdersHistory();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</hmlt>
