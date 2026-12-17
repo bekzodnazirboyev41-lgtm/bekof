@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Park • Flowgorithm • GitHub</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 16px;
+    }
+    .card h2 {
+      margin-top: 0;
+      color: #4ade80;
+    }
+    a.btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 14px;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    a.btn:hover {
+      background: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Mening Dasturlash Loyihalarim</h1>
+    <p>IT Park darslari, Flowgorithm algoritmlari va GitHub repozitoriylari.</p>
+
+    <div class="card">
+      <h2>1. IT Park</h2>
+      <p>Dasturlash asoslari, web-ishlab chiqish va amaliy loyihalar bo'yicha o'quv yo'nalishlari.</p>
+      <a class="btn" href="https://it-park.uz" target="_blank">IT Park sayti</a>
+    </div>
+
+    <div class="card">
+      <h2>2. Flowgorithm</h2>
+      <p>Blok-sxemalar yordamida algoritm tuzish va mantig'ini tekshirish (.fprx fayllar).</p>
+      <p><strong>Misol algoritm:</strong> Ikki sonni kiritish -> yig'indisini hisoblash -> natijani chiqarish.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. GitHub</h2>
+      <p>Kodlar va Flowgorithm fayllarini bulutda saqlash, versiyalash va ulashish.</p>
+      <a class="btn" href="https://github.com" target="_blank">GitHub-ga o'tish</a>
+    </div>
+  </div>
+</body>
+</html>
