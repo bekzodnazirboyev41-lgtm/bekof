@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ichan Qal'a Interaktiv Xaritasi — Xiva</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #f8fafc; }
+    header {
+      padding: 12px 18px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.1rem; color: #38bdf8; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button:hover, button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .main { flex: 1; display: grid; grid-template-columns: 1fr 310px; min-height: 0; }
+    #map { width: 100%; height: 100%; }
+    aside {
+      background: #1e293b;
+      border-left: 1px solid #334155;
+      padding: 14px;
+      overflow-y: auto;
+    }
+    aside h2 { font-size: 0.95rem; margin-bottom: 10px; color: #bae6fd; }
+    .place-card {
+      padding: 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .place-card:hover { border-color: #38bdf8; }
+    .place-card strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+    .place-card span { font-size: 0.78rem; color: #94a3b8; }
+    .info-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid #0284c7;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    @media (max-width: 800px) {
+      .main { grid-template-columns: 1fr; grid-template-rows: 60vh 40vh; }
+      aside { border-left: none; border-top: 1px solid #334155; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ichan Qal'a Xaritasi (Xiva)</h1>
+    <div class="controls" id="filters">
+      <button class="active" data-type="all">Barchasi</button>
+      <button data-type="gate">Darvozalar</button>
+      <button data-type="minaret">Minoralar</button>
+      <button data-type="madrasa">Madrasalar</button>
+      <button data-type="complex">Saroy / Maqbara / Masjid</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div id="map"></div>
+    <aside>
+      <h2>Asosiy obidalar</h2>
+      <div id="list"></div>
+      <div class="info-box" id="details">
+        Xaritadagi nuqtani yoki ro'yxatdagi obidani bosing.
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    // Asosiy obidalar (taxminiy/umumiy koordinatalar — xohlaganingizcha aniqlashtirishingiz mumkin)
+    const places = [
+      {
+        name: "Ota Darvoza (G'arbiy kirish)",
+        type: "gate",
+        coords: [41.3781, 60.3574],
+        desc: "Ichan Qal'aning asosiy g'arbiy darvozasi; ko'plab tashrif buyuruvchilar sayohatni shu yerdan boshlaydi."
+      },
+      {
+        name: "Kalta Minor",
+        type: "minaret",
+        coords: [41.3783, 60.3583],
+        desc: "Feruza koshinli, tugallanmay qolgan mashhur minora (XIX asr o'rtalari)."
+      },
+      {
+        name: "Muhammad Aminxon madrasasi",
+        type: "madrasa",
+        coords: [41.3780, 60.3584],
+        desc: "Xivadagi eng yirik madrasalardan biri, Kalta Minor yonida joylashgan."
+      },
+      {
+        name: "Ko'hna Ark",
+        type: "complex",
+        coords: [41.3792, 60.3586],
+        desc: "Xiva xonlarining ichki qal'a-saroyi, ko'rinish maydonchasi va tarixiy hovlilari bilan."
+      },
+      {
+        name: "Juma masjid",
+        type: "complex",
+        coords: [41.3782, 60.3602],
+        desc: "200 dan ortiq o'ymakor yog'och ustunlarga tayangan noyob masjid."
+      },
+      {
+        name: "Toshhovli saroyi",
+        type: "complex",
+        coords: [41.3785, 60.3623],
+        desc: "Olloqulixon davrida qurilgan hashamatli saroy majmuasi."
+      },
+      {
+        name: "Pahlavon Mahmud maqbarasi",
+        type: "complex",
+        coords: [41.3776, 60.3618],
+        desc: "Xiva homiysi Pahlavon Mahmud sharafiga bunyod etilgan ziyoratgoh."
+      },
+      {
+        name: "Islomxo'ja minorasi va madrasasi",
+        type: "minaret",
+        coords: [41.3766, 60.3612],
+        desc: "Ichan Qal'adagi eng baland minora (taxminan 57 m) va yonidagi madrasa."
+      },
+      {
+        name: "Polvon Darvoza (Sharqiy)",
+        type: "gate",
+        coords: [41.3781, 60.3636],
+        desc: "Sharqiy darvoza; savdo rastalari va madrasa majmuasi bilan tutashgan."
+      }
+    ];
+
+    const map = L.map("map").setView([41.3781, 60.3602], 16);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    // Ichan Qal'a atrofini ramziy ko'rsatuvchi to'rtburchak chegara
+    const bounds = [
+      [41.3760, 60.3570],
+      [41.3802, 60.3640]
+    ];
+    L.rectangle(bounds, { color: "#f59e0b", weight: 2, dashArray: "6 6", fillOpacity: 0.05 }).addTo(map);
+
+    const markers = [];
+    const listEl = document.getElementById("list");
+    const detailsEl = document.getElementById("details");
+
+    function selectPlace(p, marker) {
+      map.setView(p.coords, 17, { animate: true });
+      marker.openPopup();
+      detailsEl.innerHTML = `<strong>${p.name}</strong><br/><br/>${p.desc}<br/><br/><small>Koordinata: ${p.coords[0]}, ${p.coords[1]}</small>`;
+    }
+
+    function render(filterType = "all") {
+      markers.forEach(m => map.removeLayer(m));
+      markers.length = 0;
+      listEl.innerHTML = "";
+
+      places
+        .filter(p => filterType === "all" || p.type === filterType)
+        .forEach(p => {
+          const marker = L.marker(p.coords).addTo(map);
+          marker.bindPopup(`<b>${p.name}</b><br/>${p.desc}`);
+          marker.on("click", () => selectPlace(p, marker));
+          markers.push(marker);
+
+          const card = document.createElement("div");
+          card.className = "place-card";
+          card.innerHTML = `<strong>${p.name}</strong><span>${p.coords[0]}, ${p.coords[1]}</span>`;
+          card.onclick = () => selectPlace(p, marker);
+          listEl.appendChild(card);
+        });
+    }
+
+    document.querySelectorAll("#filters button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filters button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.type);
+      });
+    });
+
+    render("all");
+  </script>
+</body>
+</html>
